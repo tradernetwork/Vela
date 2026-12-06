@@ -6,6 +6,7 @@ All notable changes to Vela, newest first.
 
 ### Fixed
 
+- **A resize no longer ends a drawing edit.** Any change in the chart's size used to close an open drawing's quick toolbar and settings panel, and end an inline text edit. On a phone, focusing a field in the panel opens the on-screen keyboard, the keyboard resizes the chart, and the panel closed before anything could be typed. The same happened on desktop when the window was resized or the host called `chart.resize()`. The toolbar, the panel and the text editor now stay open, and the toolbar and panel are moved back inside the chart if the new size leaves them outside it.
 - **Sharper chart and pane controls.** Icons stay clear at fractional display scales while the chart behind the buttons remains softly blurred. The reset arrow matches the size and stroke of the expand icon and looks smoother at normal and reduced browser zoom.
 
 ## [0.11.5]
