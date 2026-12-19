@@ -1,0 +1,41 @@
+name: Auto-rebase open PRs
+
+# Keeps mphinance's open PRs against LuxAlgo/Vela rebased onto upstream `dev`.
+# See docs/auto-rebase.md. To switch it off, delete this file or disable the
+# workflow in the Actions tab.
+
+on:
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Print the plan and push nothing
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+  pull-requests: read
+  issues: write
+
+concurrency:
+  group: auto-rebase
+  cancel-in-progress: false
+
+jobs:
+  rebase:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out the script
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Rebase conflicting PRs
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Scheduled runs are real runs; a manual run defaults to a dry run.
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || 'false' }}
+        run: bash scripts/auto-rebase.sh
