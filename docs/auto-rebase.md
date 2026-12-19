@@ -17,6 +17,10 @@ Every run ends with a summary block: `rebased <old>..<new>`, `skipped (mergeable
 
 A manual run has a `dry_run` input, on by default. A dry run does the whole rebase in a temp directory and prints what it would push or escalate, but pushes and writes nothing. Locally: `bash scripts/auto-rebase.sh --dry-run`.
 
+## Reads are public and unauthenticated
+
+Everything the job reads from `LuxAlgo/Vela` (the PR list and each PR's `mergeable` state) goes through the public REST API with `curl` and `jq`, with no `Authorization` header at all. The workflow's `GITHUB_TOKEN` is scoped to this fork and is not guaranteed access to another repository's API, so the job never depends on it for reads, and token scope cannot break discovery. The token is used for two things only: pushing rebased branches to this fork, and creating or updating the escalation issue here. Unauthenticated REST calls are rate limited per IP (60 an hour); a run makes one list call plus one per PR that reads `UNKNOWN`. Setting `AUTO_REBASE_GH=1` switches reads to `gh` as an opt-in.
+
 ## Why a rebase is safe here
 
 - One branch per PR, and each is ours, so rewriting its history surprises nobody else.

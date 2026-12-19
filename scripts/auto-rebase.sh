@@ -9,10 +9,11 @@
 # Usage: scripts/auto-rebase.sh [--dry-run]
 #
 # Environment:
-#   GH_TOKEN / GITHUB_TOKEN  token for gh and for pushing to the fork
+#   GH_TOKEN / GITHUB_TOKEN  used only to push to the fork and to file the
+#                            escalation issue there; never sent to LuxAlgo/Vela
 #   DRY_RUN=true             same as --dry-run
-#   AUTO_REBASE_NO_GH=1      read PR data through the REST API (curl + jq)
-#                            instead of gh; only valid for a dry run
+#   AUTO_REBASE_GH=1         read PR data with gh (authenticated) instead of the
+#                            default unauthenticated public REST API
 #
 # Exit status: non-zero only on infrastructure failure (auth, network, git
 # error outside a conflict). An escalated conflict is not a failure.
@@ -30,7 +31,7 @@ DRY_RUN="${DRY_RUN:-false}"
 for arg in "$@"; do
   case "$arg" in
     --dry-run) DRY_RUN=true ;;
-    -h|--help) sed -n '2,19p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,21p' "$0"; exit 0 ;;
     *) echo "unknown argument: $arg" >&2; exit 2 ;;
   esac
 done
@@ -39,14 +40,16 @@ done
 TOKEN="${GH_TOKEN:-${GITHUB_TOKEN:-}}"
 [ -n "$TOKEN" ] && export GH_TOKEN="$TOKEN"
 
-USE_GH=1
-if [ "${AUTO_REBASE_NO_GH:-}" = "1" ] || ! command -v gh >/dev/null 2>&1; then
-  USE_GH=0
-  if [ "$DRY_RUN" -ne 1 ]; then
-    echo "error: gh is required for a real run" >&2
-    exit 1
-  fi
-  command -v jq >/dev/null 2>&1 || { echo "error: jq is required without gh" >&2; exit 1; }
+# Reads of LuxAlgo/Vela go through the public REST API with no Authorization
+# header, so token scope cannot break them. gh is opt-in (AUTO_REBASE_GH=1).
+USE_GH=0
+[ "${AUTO_REBASE_GH:-}" = "1" ] && USE_GH=1
+command -v curl >/dev/null 2>&1 || { echo "error: curl is required" >&2; exit 1; }
+command -v jq >/dev/null 2>&1 || { echo "error: jq is required" >&2; exit 1; }
+# The token is used only to push to the fork and to file the escalation issue.
+if [ "$DRY_RUN" -ne 1 ] && ! command -v gh >/dev/null 2>&1; then
+  echo "error: gh is required for a real run (escalation issues)" >&2
+  exit 1
 fi
 
 log() { printf '%s\n' "$*"; }
